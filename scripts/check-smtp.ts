@@ -12,7 +12,10 @@ import nodemailer from 'nodemailer'
 
 const host = process.env.SMTP_HOST || 'smtp.gmail.com'
 const port = Number(process.env.SMTP_PORT || 465)
-const secure = (process.env.SMTP_SECURE ?? 'true') === 'true'
+const secure =
+  process.env.SMTP_SECURE !== undefined && process.env.SMTP_SECURE !== ''
+    ? process.env.SMTP_SECURE === 'true'
+    : port === 465
 
 const accounts = [
   { name: 'smtp-1', user: process.env.SMTP_USER, pass: process.env.SMTP_PASS, from: process.env.SMTP_FROM },

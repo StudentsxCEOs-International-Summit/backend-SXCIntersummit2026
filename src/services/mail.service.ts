@@ -42,17 +42,18 @@ interface MailSender {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_FROM = "SXC Intersummit 2026 <no-reply@sxcintersummit.com>";
+const DEFAULT_FROM = "SXC International Summit <no-reply@sxcinternationalsummit.com>";
 const SENDER_NAME = "SXC International Summit";
 
 /** A bare address shows up as just "itsx...@gmail.com"; with a name the inbox shows who it is from. */
 const withSenderName = (from: string) => (from.includes("<") ? from : `"${SENDER_NAME}" <${from}>`);
 
 function createTransport(user: string, pass: string) {
+  const port = env.SMTP_PORT || 465;
   return nodemailer.createTransport({
     host: env.SMTP_HOST || "smtp.gmail.com",
-    port: env.SMTP_PORT || 465,
-    secure: env.SMTP_SECURE ?? true,
+    port,
+    secure: env.SMTP_SECURE ?? port === 465,
     auth: { user, pass },
     // Fail fast instead of holding the request for nodemailer's 2-minute default when the
     // SMTP port is blocked, and reuse connections so Gmail sees fewer logins.
