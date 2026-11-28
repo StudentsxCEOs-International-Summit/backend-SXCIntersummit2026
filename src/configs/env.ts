@@ -28,7 +28,7 @@ const envSchema = z
     SMTP_USER_2: z.string().optional(),
     SMTP_PASS_2: z.string().optional(),
     SMTP_FROM_2: z.string().optional(),
-    /** Soft cap per sender per 24h before the other account is preferred (Gmail allows ~500). */
+    /** Soft cap per sender per 24h before rotating (e.g. Gmail ~500, Brevo free 300). */
     SMTP_DAILY_LIMIT: z.coerce.number().int().positive().optional(),
     // Bounce watcher: reads each sender's inbox over IMAP (same login as SMTP) and resends mails Gmail
     // bounced as blocked through the other account. Runs only with two accounts; "false" turns it off.
@@ -45,11 +45,7 @@ const envSchema = z
       .default(
         "https://lh3.googleusercontent.com/d/1OXwQyeaZm5IA3xApxh2DJcVmJ8XfcFzT",
       ),
-    EMAIL_BANNER_URL: z
-      .url()
-      .default(
-        `${process.env.APP_URL || "http://localhost:3000"}/public/images/email-banner.jpg`
-      ),
+    EMAIL_BANNER_URL: z.url().optional(),
     EMAIL_HEADER_BANNER_URL: z.url().optional(),
     GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required"),
     GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required"),
@@ -105,7 +101,9 @@ const envSchema = z
     }
   });
 
-type Env = z.infer<typeof envSchema>;
+type Env = Omit<z.infer<typeof envSchema>, "EMAIL_BANNER_URL"> & {
+  EMAIL_BANNER_URL: string;
+};
 
 const testEnvDefaults = {
   DATABASE_URL: "postgresql://postgres:test@localhost:5432/sxc_test",
@@ -117,21 +115,34 @@ const testEnvDefaults = {
   GOOGLE_REDIRECT_URI: "http://localhost:3000/api/auth/google/callback",
 };
 
-const rawEnv =
-  process.env.NODE_ENV === "test"
-    ? {
-        ...testEnvDefaults,
-        ...process.env,
-      }
-    : process.env;
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const withoutBlanks = Object.fromEntries(
+    Object.entries(source).filter(([, value]) => typeof value === "string" && value.trim() !== ""),
+  );
 
-const parsed = envSchema.safeParse(rawEnv);
+  const rawEnv =
+    withoutBlanks.NODE_ENV === "test"
+      ? {
+          ...testEnvDefaults,
+          ...withoutBlanks,
+        }
+      : withoutBlanks;
 
-if (!parsed.success) {
-  const details = parsed.error.issues
-    .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-    .join("\n  - ");
-  throw new Error(`\n Invalid environment variables:\n  - ${details}\n`);
+  const parsed = envSchema.safeParse(rawEnv);
+
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("\n  - ");
+    throw new Error(`\n Invalid environment variables:\n  - ${details}\n`);
+  }
+
+  return {
+    ...parsed.data,
+    EMAIL_BANNER_URL:
+      parsed.data.EMAIL_BANNER_URL ??
+      `${parsed.data.APP_URL.replace(/\/$/, "")}/public/images/email-banner.jpg`,
+  };
 }
 
-export const env: Env = parsed.data;
+export const env: Env = parseEnv(process.env);
