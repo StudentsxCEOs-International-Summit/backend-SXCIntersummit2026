@@ -79,6 +79,12 @@ jobs:
       - name: Build backend
         run: npm run build
 
+      - name: Remove development dependencies
+        run: npm prune --omit=dev
+
+      - name: Verify production dependencies
+        run: npm ls --omit=dev
+
       - name: Create deployment artifact
         shell: bash
         run: |
@@ -86,14 +92,15 @@ jobs:
 
           ARTIFACT_PATH="${RUNNER_TEMP}/backend-release.tar.gz"
 
-          tar \
-            --exclude=.git \
-            --exclude=.github \
-            --exclude=.env \
-            --exclude='.env.*' \
-            --exclude='backend-release.tar.gz' \
-            -czf "$ARTIFACT_PATH" \
-            .
+          tar -czf "$ARTIFACT_PATH" \
+            dist \
+            generated \
+            public \
+            prisma \
+            prisma7.config.ts \
+            package.json \
+            package-lock.json \
+            node_modules
 
           test -s "$ARTIFACT_PATH"
           tar -tzf "$ARTIFACT_PATH" >/dev/null
@@ -116,6 +123,16 @@ jobs:
 
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+
+          cat > ~/.ssh/config <<'EOF'
+          Host *
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+            ConnectTimeout 30
+            BatchMode yes
+            TCPKeepAlive yes
+          EOF
+          chmod 600 ~/.ssh/config
 
       - name: Upload backend artifact
         shell: bash
@@ -141,8 +158,10 @@ jobs:
 
           echo "Uploading backend artifact..."
 
-          scp \
-            -P "$VPS_PORT" \
+          rsync \
+            -av \
+            --partial \
+            -e "ssh -p \"$VPS_PORT\"" \
             "$ARTIFACT_PATH" \
             "$VPS_USER@$VPS_HOST:$RELEASE_DIR/backend-release.tar.gz"
 
@@ -170,7 +189,7 @@ jobs:
           CURRENT="$BASE/current"
           SHARED_ENV="$BASE/shared/.env"
           SERVICE="sxc-backend.service"
-          HEALTH_URL="http://127.0.0.1:3000/"
+          HEALTH_URL="http://127.0.0.1:3000/health"
           PREVIOUS=""
 
           echo "Preparing backend release: $RELEASE_DIR"
@@ -192,13 +211,18 @@ jobs:
           echo "Linking shared environment file..."
           ln -sfn "$SHARED_ENV" "$RELEASE_DIR/.env"
 
+          echo "Linking persistent uploads directory..."
+          mkdir -p "$BASE/shared/uploads/pending"
+          rm -rf -- "$RELEASE_DIR/uploads"
+          ln -sfn "$BASE/shared/uploads" "$RELEASE_DIR/uploads"
+
           if [ -f "$RELEASE_DIR/prisma/schema.prisma" ]; then
             echo "Checking and applying Prisma migrations..."
 
             cd "$RELEASE_DIR"
 
-            npx prisma migrate status
-            npx prisma migrate deploy
+            ./node_modules/.bin/prisma migrate status
+            ./node_modules/.bin/prisma migrate deploy
           else
             echo "Prisma schema not found in release. Skipping migrations."
           fi
@@ -368,7 +392,7 @@ jobs:
 
           BASE="/var/www/sxc/backend"
           RELEASES="$BASE/releases"
-          CURRENT="$(readlink -f "$BASE/current")"
+          CURRENT="$(readlink -f "$BASE/current" || true)"
 
           test -d "$RELEASES"
           test -n "$CURRENT"
@@ -376,21 +400,34 @@ jobs:
           echo "Current backend release: $CURRENT"
           echo "Cleaning old backend releases..."
 
-          find "$RELEASES" \
-            -mindepth 1 \
-            -maxdepth 1 \
-            -type d \
-            -printf '%T@ %p\n' |
-            sort -nr |
-            tail -n +6 |
-            cut -d' ' -f2- |
-            while IFS= read -r release; do
-              if [ -n "$release" ] &&
-                 [ "$release" != "$CURRENT" ]; then
-                echo "Removing old release: $release"
-                rm -rf -- "$release"
-              fi
-            done
+          KEPT_NON_CURRENT=0
+
+          while IFS= read -r release; do
+            [ -z "$release" ] && continue
+
+            RESOLVED_RELEASE="$(readlink -f "$release" || true)"
+            if [ "$RESOLVED_RELEASE" = "$CURRENT" ]; then
+              echo "Keeping active release: $release"
+              continue
+            fi
+
+            if [ "$KEPT_NON_CURRENT" -lt 2 ]; then
+              KEPT_NON_CURRENT=$((KEPT_NON_CURRENT + 1))
+              echo "Keeping rollback release ($KEPT_NON_CURRENT/2): $release"
+              continue
+            fi
+
+            echo "Removing old release: $release"
+            rm -rf -- "$release"
+          done < <(
+            find "$RELEASES" \
+              -mindepth 1 \
+              -maxdepth 1 \
+              -type d \
+              -printf '%T@ %p\n' |
+              sort -nr |
+              cut -d' ' -f2-
+          )
 
           echo "Backend release cleanup completed."
           REMOTE
