@@ -291,7 +291,7 @@ export async function registerTeam(
     timeout: 20000,
   });
 
-  const waGroupLink = env.IBCC_WA_GROUP_LINK ?? null;
+  const waGroupLink = env.IBCC_WA_GROUP_2_LINK ?? null;
 
   result.pendingFileIds.forEach(enqueueDriveUpload);
 
@@ -521,7 +521,7 @@ export async function getMyTeam(userId: number) {
       major: leaderMember?.major ?? team.leader.major,
       yearOfStudy: leaderMember?.yearOfStudy ?? null,
     },
-    waGroupLink: env.IBCC_WA_GROUP_LINK ?? null,
+    waGroupLink: env.IBCC_WA_GROUP_2_LINK ?? null,
     // TEMPORARY: a test account leading this team may open team registration again (its old team is
     // replaced on submit, see removeTestAccountTeams).
     canRegisterAgain: isLeader && isRepeatRegistrationTestEmail(team.leader.email),

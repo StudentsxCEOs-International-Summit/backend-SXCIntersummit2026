@@ -287,7 +287,7 @@ REST API documentation for **SxC International Summit 2026** backend system.
           driveFolderUrl: { type: 'string', example: 'https://drive.google.com/drive/folders/EXAMPLE_FOLDER_ID' },
           status: { type: 'string', example: 'REGISTERED' },
           memberCount: { type: 'integer', example: 2 },
-          waGroupLink: { type: 'string', example: 'https://chat.whatsapp.com/IBCC2026PreliminaryStageInvite' },
+          waGroupLink: { type: 'string', description: 'Invite link of WhatsApp group 2', example: 'https://chat.whatsapp.com/IBCC2026PreliminaryStageInvite' },
         },
       },
       IbccMyTeamResponse: {

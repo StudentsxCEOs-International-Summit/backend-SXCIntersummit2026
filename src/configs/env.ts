@@ -74,8 +74,9 @@ const envSchema = z
     // Optional: committee address that gets an email for every new Contact page enquiry.
     CONTACT_NOTIFY_EMAIL: z.email().optional(),
     CRON_SECRET: z.string().optional(),
+    // Named GROUP_2 so servers that still set the old IBCC_WA_GROUP_LINK (full group) do not override it.
     // Full chat.whatsapp.com link on purpose: link shorteners (bit.ly, ...) in a mail are a strong spam signal.
-    IBCC_WA_GROUP_LINK: z.url().default("https://chat.whatsapp.com/JpqEkX2llR12p2IdMlYudq"),
+    IBCC_WA_GROUP_2_LINK: z.url().default("https://chat.whatsapp.com/JpqEkX2llR12p2IdMlYudq"),
     REGISTRATION_DEADLINE: z
       .string()
       .default("2026-12-19T23:59:59+07:00"),
