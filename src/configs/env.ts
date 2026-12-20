@@ -75,16 +75,16 @@ const envSchema = z
     CONTACT_NOTIFY_EMAIL: z.email().optional(),
     CRON_SECRET: z.string().optional(),
     // Full chat.whatsapp.com link on purpose: link shorteners (bit.ly, ...) in a mail are a strong spam signal.
-    IBCC_WA_GROUP_LINK: z.url().default("https://chat.whatsapp.com/Hh5beE54nRB9S08sE5TWsI"),
+    IBCC_WA_GROUP_LINK: z.url().default("https://chat.whatsapp.com/JpqEkX2llR12p2IdMlYudq"),
     REGISTRATION_DEADLINE: z
       .string()
       .default("2026-12-19T23:59:59+07:00"),
     REGISTRATION_EXTENDED_DEADLINE: z
       .string()
-      .default("2026-12-30T23:59:59+07:00"),
+      .default("2026-12-29T23:59:59+07:00"),
     EXTENDED_REGISTRATION_ENABLED: z
       .enum(["true", "false"])
-      .default("false")
+      .default("true")
       .transform((value) => value === "true"),
     MAX_SLIDE_PAGES: z.coerce.number().int().positive().default(5),
     MAX_SLIDE_SIZE_MB: z.coerce.number().int().positive().default(20),

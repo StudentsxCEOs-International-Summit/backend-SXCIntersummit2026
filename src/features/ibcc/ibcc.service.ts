@@ -17,9 +17,7 @@ import {
   teamRegistrationConfirmationSubject,
   renderPreliminaryEvaluationEmail,
 } from './ibcc.templates';
-import { RegisterTeamInput, UpdateMyTeamInput } from './ibcc.schema';
-import { assertTeamEditAccess, IbccServiceError } from './ibcc.policy';
-export { IbccServiceError };
+import { RegisterTeamInput } from './ibcc.schema';
 import { sendSemifinalResultEmails } from './ibcc.status';
 import { isRepeatRegistrationTestEmail } from '../../utils/test-accounts';
 
@@ -541,68 +539,6 @@ export async function getMyTeam(userId: number) {
       pendingFileCount,
     },
   };
-}
-
-type ParticipantPatch = NonNullable<UpdateMyTeamInput['leader']>;
-
-async function applyParticipantPatch(
-  tx: Prisma.TransactionClient,
-  teamId: number,
-  targetUserId: number,
-  patch: ParticipantPatch,
-) {
-  const userData: Prisma.UserUpdateInput = {};
-  if (patch.fullName !== undefined) userData.name = patch.fullName;
-  if (patch.whatsapp !== undefined) userData.wa_number = patch.whatsapp;
-  if (patch.institution !== undefined) userData.institution_name = patch.institution;
-  if (patch.major !== undefined) userData.major = patch.major;
-
-  if (Object.keys(userData).length > 0) {
-    await tx.user.update({ where: { id: targetUserId }, data: userData });
-  }
-
-  const teamMemberData: Prisma.TeamMemberUpdateManyMutationInput = {};
-  if (patch.institution !== undefined) teamMemberData.institution = patch.institution;
-  if (patch.major !== undefined) teamMemberData.major = patch.major;
-  if (patch.yearOfStudy !== undefined) teamMemberData.yearOfStudy = patch.yearOfStudy;
-
-  if (Object.keys(teamMemberData).length > 0) {
-    await tx.teamMember.updateMany({
-      where: { teamId, userId: targetUserId },
-      data: teamMemberData,
-    });
-  }
-}
-
-export async function updateMyTeam(userId: number, input: UpdateMyTeamInput) {
-  const team = await prisma.team.findFirst({
-    where: teamForUserWhere(userId),
-    select: {
-      id: true,
-      leaderId: true,
-      TeamMember: {
-        select: { userId: true, role: true },
-      },
-    },
-  });
-
-  const memberPatches = input.members ?? [];
-  assertTeamEditAccess(
-    team,
-    userId,
-    memberPatches.map((member) => member.userId),
-  );
-
-  await prisma.$transaction(async (tx) => {
-    if (input.leader) {
-      await applyParticipantPatch(tx, team.id, team.leaderId, input.leader);
-    }
-    for (const memberPatch of memberPatches) {
-      await applyParticipantPatch(tx, team.id, memberPatch.userId, memberPatch);
-    }
-  });
-
-  return getMyTeam(userId);
 }
 
 export async function submitPreliminarySlideDeck(

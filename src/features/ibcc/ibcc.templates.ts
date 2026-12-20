@@ -36,9 +36,9 @@ export function renderTeamRegistrationConfirmationEmail(props: RegistrationEmail
   const waSection = link
     ? emailBox(
         `<p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #15803d;">Important: next step</p>
-                <p style="margin: 0 0 10px 0; font-size: 19px; font-weight: 700; line-height: 1.35; color: #14532d;">Join the IBCC 2026 WhatsApp group</p>
+                <p style="margin: 0 0 10px 0; font-size: 19px; font-weight: 700; line-height: 1.35; color: #14532d;">Join the IBCC 2026 WhatsApp group 2</p>
                 <p style="margin: 0 0 18px 0; font-size: 14px; line-height: 1.6; color: #166534;">Announcements and other important information about IBCC 2026 will be shared in this group, so <strong>every member of your team needs to join</strong>. Please share this link with your teammates too.</p>
-                ${emailButton(props.waGroupLink!, 'Join the WhatsApp Group')}
+                ${emailButton(props.waGroupLink!, 'Join WhatsApp Group 2')}
                 <p style="margin: 14px 0 0 0; font-size: 12px; line-height: 1.5; color: #4b5563;">Button not working? Open this link: <a href="${link}" style="color: #15803d; word-break: break-all;">${link}</a></p>`,
         'green',
       )
@@ -66,7 +66,7 @@ export function renderTeamRegistrationConfirmationEmail(props: RegistrationEmail
     ...(props.waGroupLink
       ? [
           '',
-          'IMPORTANT, NEXT STEP: join the IBCC 2026 WhatsApp group.',
+          'IMPORTANT, NEXT STEP: join the IBCC 2026 WhatsApp group 2.',
           'Announcements and other important information about IBCC 2026 will be shared in this group, so every member of your team needs to join. Please share this link with your teammates too:',
           props.waGroupLink,
         ]
