@@ -82,7 +82,7 @@ const envSchema = z
       .default("2026-12-19T23:59:59+07:00"),
     REGISTRATION_EXTENDED_DEADLINE: z
       .string()
-      .default("2026-12-29T23:59:59+07:00"),
+      .default("2026-12-27T23:59:59+07:00"),
     EXTENDED_REGISTRATION_ENABLED: z
       .enum(["true", "false"])
       .default("true")
